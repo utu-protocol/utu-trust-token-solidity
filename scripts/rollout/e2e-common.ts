@@ -1,11 +1,19 @@
-import { Contract, EventLog, getAddress, isAddress } from "ethers";
+import {
+  Contract,
+  EventLog,
+  TransactionResponse,
+  getAddress,
+  isAddress,
+} from "ethers";
 
 import {
+  TransactionRecord,
+  getConfirmations,
   parsePositiveIntegerEnv,
   requireEnv,
   sleep,
+  toErrorMessage,
   updateRolloutReport,
-  waitForSuccessfulTransaction,
 } from "./common";
 import { CANONICAL_TESTNET } from "./testnet-config";
 
@@ -86,7 +94,24 @@ export async function executeE2eAction(args: {
     args.amount,
     args.transactionId
   );
-  const sourceReceipt = await waitForSuccessfulTransaction(
+  console.log(`${args.reportKey} ${args.contractMethod}: submitted ${sourceTransaction.hash}`);
+  await updateRolloutReport({
+    e2e: {
+      [args.reportKey]: {
+        status: `${args.actionKey}-submitted`,
+        actions: {
+          [args.actionKey]: {
+            transactionId: args.transactionId,
+            sourceTransaction: {
+              hash: sourceTransaction.hash,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const sourceReceipt = await waitForE2eTransactionReceipt(
     sourceTransaction,
     `${args.reportKey} ${args.contractMethod}`
   );
@@ -132,6 +157,69 @@ export async function executeE2eAction(args: {
     },
   });
   return result;
+}
+
+export async function waitForE2eTransactionReceipt(
+  transaction: TransactionResponse,
+  label: string
+): Promise<TransactionRecord> {
+  const provider = transaction.provider;
+  if (provider === null) {
+    throw new Error(`${label} transaction provider is unavailable`);
+  }
+
+  const confirmations = getConfirmations();
+  const timeoutSeconds = Number(
+    parsePositiveIntegerEnv("ROLLOUT_E2E_TIMEOUT_SECONDS", 600n)
+  );
+  const pollSeconds = Number(
+    parsePositiveIntegerEnv("ROLLOUT_E2E_POLL_SECONDS", 5n)
+  );
+  const deadline = Date.now() + timeoutSeconds * 1000;
+  let lastRpcError: string | null = null;
+  let lastLoggedError: string | null = null;
+
+  while (Date.now() < deadline) {
+    try {
+      const receipt = await provider.getTransactionReceipt(transaction.hash);
+      if (receipt !== null) {
+        if (receipt.status !== 1) {
+          throw new Error(`${label} transaction failed: ${transaction.hash}`);
+        }
+
+        const latestBlock = await provider.getBlockNumber();
+        const observedConfirmations = latestBlock - receipt.blockNumber + 1;
+        if (observedConfirmations >= confirmations) {
+          console.log(`${label}: confirmed in block ${receipt.blockNumber}`);
+          return {
+            hash: receipt.hash,
+            blockNumber: receipt.blockNumber,
+            gasUsed: receipt.gasUsed.toString(),
+          };
+        }
+      }
+      lastRpcError = null;
+      lastLoggedError = null;
+    } catch (error) {
+      const message = toErrorMessage(error);
+      if (message === `${label} transaction failed: ${transaction.hash}`) {
+        throw error;
+      }
+
+      lastRpcError = message;
+      if (message !== lastLoggedError) {
+        console.warn(`${label}: RPC request failed; retrying (${message})`);
+        lastLoggedError = message;
+      }
+    }
+
+    await sleep(pollSeconds * 1000);
+  }
+
+  const rpcContext = lastRpcError === null ? "" : ` Last RPC error: ${lastRpcError}`;
+  throw new Error(
+    `Timed out after ${timeoutSeconds}s waiting for ${label} transaction ${transaction.hash}.${rpcContext}`
+  );
 }
 
 async function waitForCanonicalEvent(args: {

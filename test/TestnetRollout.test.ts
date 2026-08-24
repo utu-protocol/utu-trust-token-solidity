@@ -19,6 +19,7 @@ import {
   CANONICAL_TESTNET,
   PROXY_TESTNETS,
 } from "../scripts/rollout/testnet-config";
+import { waitForE2eTransactionReceipt } from "../scripts/rollout/e2e-common";
 import { deployUTT } from "./UTT.fixture";
 
 describe("testnet rollout configuration", function () {
@@ -146,6 +147,48 @@ describe("testnet rollout configuration", function () {
     expect(phaseIncludesE2e("all")).to.equal(true);
   });
 
+  it("should retry transient RPC failures while waiting for an E2E receipt", async function () {
+    const previousConfirmations = process.env.ROLLOUT_CONFIRMATIONS;
+    const previousPollSeconds = process.env.ROLLOUT_E2E_POLL_SECONDS;
+    const previousTimeoutSeconds = process.env.ROLLOUT_E2E_TIMEOUT_SECONDS;
+    process.env.ROLLOUT_CONFIRMATIONS = "2";
+    process.env.ROLLOUT_E2E_POLL_SECONDS = "1";
+    process.env.ROLLOUT_E2E_TIMEOUT_SECONDS = "3";
+
+    let receiptRequests = 0;
+    const transaction = {
+      hash: `0x${"12".repeat(32)}`,
+      provider: {
+        getTransactionReceipt: async () => {
+          receiptRequests += 1;
+          if (receiptRequests === 1) {
+            throw new Error("Connect Timeout Error");
+          }
+          return {
+            status: 1,
+            hash: `0x${"12".repeat(32)}`,
+            blockNumber: 100,
+            gasUsed: 12345n,
+          };
+        },
+        getBlockNumber: async () => 101,
+      },
+    } as unknown as TransactionResponse;
+
+    try {
+      expect(await waitForE2eTransactionReceipt(transaction, "test action")).to.deep.equal({
+        hash: transaction.hash,
+        blockNumber: 100,
+        gasUsed: "12345",
+      });
+      expect(receiptRequests).to.equal(2);
+    } finally {
+      restoreEnvironmentVariable("ROLLOUT_CONFIRMATIONS", previousConfirmations);
+      restoreEnvironmentVariable("ROLLOUT_E2E_POLL_SECONDS", previousPollSeconds);
+      restoreEnvironmentVariable("ROLLOUT_E2E_TIMEOUT_SECONDS", previousTimeoutSeconds);
+    }
+  });
+
   it("should read upgrade transactions from supported OpenZeppelin shapes", function () {
     const modernTransaction = { hash: "0x01" } as TransactionResponse;
     const legacyTransaction = { hash: "0x02" } as TransactionResponse;
@@ -187,3 +230,14 @@ describe("testnet rollout configuration", function () {
     expect(receipt?.status).to.equal(1);
   });
 });
+
+function restoreEnvironmentVariable(
+  name: string,
+  previousValue: string | undefined
+): void {
+  if (previousValue === undefined) {
+    delete process.env[name];
+  } else {
+    process.env[name] = previousValue;
+  }
+}

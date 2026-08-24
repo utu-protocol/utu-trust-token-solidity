@@ -83,6 +83,8 @@ This runs `endorse`, `withdrawStake`, and `disapprove` directly on canonical Eth
 
 Standalone E2E is deliberately focused: it does not repeat the deployment preflight, compile contracts, or run the complete unit-test suite. It validates only the live state required for the actions, sends the actions, and records their effects. Run `npm run build` once first if the local Hardhat artifacts do not exist.
 
+Each submitted transaction hash is written to the report before confirmation. Receipt polling retries transient RPC failures until `ROLLOUT_E2E_TIMEOUT_SECONDS` is reached, so a temporary provider outage does not immediately abandon an already-submitted transaction.
+
 Standalone E2E execution requires the confirmation phrase `RUN UTU TESTNET E2E`. It uses `TEST_PRIVATE_KEY` as the action user and requires the target variable from `.env.example`, sufficient native gas, proxy LINK, canonical UTT and LINK, and funded Chainlink destination wallets.
 
 To test only the canonical contract, without repeating the already-completed Base and Optimism flows:
