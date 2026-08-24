@@ -142,6 +142,7 @@ describe("testnet rollout configuration", function () {
     expect(phaseIncludesE2e("canonical")).to.equal(false);
     expect(phaseIncludesE2e("proxies")).to.equal(false);
     expect(phaseIncludesE2e("e2e")).to.equal(true);
+    expect(phaseIncludesE2e("e2e-canonical")).to.equal(true);
     expect(phaseIncludesE2e("all")).to.equal(true);
   });
 

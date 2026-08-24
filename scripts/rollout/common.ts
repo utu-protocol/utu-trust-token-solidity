@@ -38,7 +38,7 @@ export function isExecutionEnabled(): boolean {
 }
 
 export function phaseIncludesE2e(phase: string | undefined): boolean {
-  return phase === "all" || phase === "e2e";
+  return phase === "all" || phase === "e2e" || phase === "e2e-canonical";
 }
 
 export function readBooleanEnv(name: string, defaultValue: boolean): boolean {

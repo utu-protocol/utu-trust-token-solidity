@@ -1,11 +1,16 @@
 import { requireEnv, updateRolloutReport } from "./common";
 
 async function main(): Promise<void> {
+  const phase = requireEnv("ROLLOUT_PHASE");
+  const isE2eRun = phase === "e2e" || phase === "e2e-canonical";
+
   await updateRolloutReport({
     schemaVersion: 1,
-    rollout: "UTU cross-chain testnet rollout",
+    rollout: isE2eRun
+      ? "UTU testnet end-to-end verification"
+      : "UTU cross-chain testnet rollout",
     mode: requireEnv("ROLLOUT_EXECUTE") === "true" ? "execute" : "read-only",
-    phase: requireEnv("ROLLOUT_PHASE"),
+    phase,
     startedAt: requireEnv("ROLLOUT_STARTED_AT"),
     git: {
       commit: requireEnv("ROLLOUT_GIT_COMMIT"),
