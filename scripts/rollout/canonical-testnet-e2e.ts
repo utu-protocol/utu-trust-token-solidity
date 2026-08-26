@@ -7,7 +7,11 @@ import {
   updateRolloutReport,
   walletFromEnv,
 } from "./common";
-import { executeE2eAction, getE2eScenario } from "./e2e-common";
+import {
+  executeE2eAction,
+  getE2eScenario,
+  getFundedChainlinkNodeBalances,
+} from "./e2e-common";
 import { CANONICAL_TESTNET } from "./testnet-config";
 
 const ERC20_BALANCE_ABI = [
@@ -92,6 +96,9 @@ async function main(): Promise<void> {
         `Canonical Ethereum Sepolia UTT needs at least ${requiredLink} LINK wei for endorsement and disapproval; current balance is ${linkBalance}`
       );
     }
+    const chainlinkNodeBalances = await getFundedChainlinkNodeBalances(
+      ethers.provider
+    );
 
     const canonicalImplementation = await upgrades.erc1967.getImplementationAddress(
       CANONICAL_TESTNET.proxyAddress
@@ -122,7 +129,10 @@ async function main(): Promise<void> {
             sourceNative: nativeBalance,
             canonicalUtt: userBalanceBefore,
             canonicalLink: linkBalance,
+            chainlinkNodes: chainlinkNodeBalances,
           },
+          minimumChainlinkNodeBalance:
+            CANONICAL_TESTNET.minimumChainlinkNodeBalance,
           stakeBefore,
           totalStakeBefore,
         },
@@ -135,6 +145,9 @@ async function main(): Promise<void> {
     console.log(`  target: ${targetAddress}`);
     console.log(`  canonical UTT balance: ${userBalanceBefore}`);
     console.log(`  existing target stake: ${stakeBefore}`);
+    console.log(
+      `  Chainlink wallet minimum (wei): ${CANONICAL_TESTNET.minimumChainlinkNodeBalance}`
+    );
 
     if (!execute) {
       return;

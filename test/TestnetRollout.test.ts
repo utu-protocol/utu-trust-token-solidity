@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { expect } from "chai";
-import { getAddress, type TransactionResponse } from "ethers";
+import { getAddress, type Provider, type TransactionResponse } from "ethers";
 import { ethers, upgrades } from "hardhat";
 
 import {
@@ -19,7 +19,10 @@ import {
   CANONICAL_TESTNET,
   PROXY_TESTNETS,
 } from "../scripts/rollout/testnet-config";
-import { waitForE2eTransactionReceipt } from "../scripts/rollout/e2e-common";
+import {
+  getFundedChainlinkNodeBalances,
+  waitForE2eTransactionReceipt,
+} from "../scripts/rollout/e2e-common";
 import { deployUTT } from "./UTT.fixture";
 
 describe("testnet rollout configuration", function () {
@@ -27,6 +30,9 @@ describe("testnet rollout configuration", function () {
     expect(CANONICAL_TESTNET.chainId).to.equal(11155111n);
     expect(CANONICAL_TESTNET.proxyAddress).to.equal(
       getAddress("0x537BE61c5EFB865Df53CA55eeA07ceEe5d5fB162")
+    );
+    expect(CANONICAL_TESTNET.minimumChainlinkNodeBalance).to.equal(
+      10000000000000000n
     );
     expect(PROXY_TESTNETS.testnet_base.chainId).to.equal(84532n);
     expect(PROXY_TESTNETS.testnet_base.proxyAddress).to.equal(
@@ -186,6 +192,34 @@ describe("testnet rollout configuration", function () {
       restoreEnvironmentVariable("ROLLOUT_CONFIRMATIONS", previousConfirmations);
       restoreEnvironmentVariable("ROLLOUT_E2E_POLL_SECONDS", previousPollSeconds);
       restoreEnvironmentVariable("ROLLOUT_E2E_TIMEOUT_SECONDS", previousTimeoutSeconds);
+    }
+  });
+
+  it("should reject an underfunded Chainlink wallet before E2E", async function () {
+    const previousAddresses = process.env.TESTNET_CHAINLINK_NODE_ADDRESSES;
+    const nodeAddress = getAddress("0x70d19481eAbA11891EAF7EE005fE9e2923b1bBC6");
+    process.env.TESTNET_CHAINLINK_NODE_ADDRESSES = nodeAddress;
+    const provider = {
+      getBalance: async () => CANONICAL_TESTNET.minimumChainlinkNodeBalance - 1n,
+    } as unknown as Provider;
+
+    try {
+      let reportedError: Error | null = null;
+      try {
+        await getFundedChainlinkNodeBalances(provider);
+      } catch (error) {
+        reportedError = error as Error;
+      }
+
+      expect(reportedError?.message).to.include(nodeAddress);
+      expect(reportedError?.message).to.include(
+        "at least 0.01 ETH is required before E2E"
+      );
+    } finally {
+      restoreEnvironmentVariable(
+        "TESTNET_CHAINLINK_NODE_ADDRESSES",
+        previousAddresses
+      );
     }
   });
 

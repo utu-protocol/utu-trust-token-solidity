@@ -3,13 +3,16 @@ import { artifacts, ethers, network } from "hardhat";
 
 import {
   isExecutionEnabled,
-  optionalAddressList,
   requireEnv,
   toErrorMessage,
   updateRolloutReport,
   walletFromEnv,
 } from "./common";
-import { executeE2eAction, getE2eScenario } from "./e2e-common";
+import {
+  executeE2eAction,
+  getE2eScenario,
+  getFundedChainlinkNodeBalances,
+} from "./e2e-common";
 import { externalJobIdToBytes32 } from "./job-id";
 import { CANONICAL_TESTNET, getProxyTestnetConfig } from "./testnet-config";
 
@@ -134,25 +137,15 @@ async function main(): Promise<void> {
       );
     }
 
-    const chainlinkNodeAddresses = optionalAddressList(
-      "TESTNET_CHAINLINK_NODE_ADDRESSES"
+    const chainlinkNodeBalances = await getFundedChainlinkNodeBalances(
+      canonicalProvider
     );
-    if (chainlinkNodeAddresses.length === 0) {
-      throw new Error(
-        "TESTNET_CHAINLINK_NODE_ADDRESSES must contain at least one destination-chain node wallet"
-      );
-    }
+    const chainlinkNodeAddresses = Object.keys(chainlinkNodeBalances);
     const proxyRole = await canonicalUtt.PROXY_ENDORSER_ROLE();
-    const chainlinkNodeBalances: Record<string, bigint> = {};
     for (const nodeAddress of chainlinkNodeAddresses) {
       if (!(await canonicalUtt.hasRole(proxyRole, nodeAddress))) {
         throw new Error(`${nodeAddress} is missing canonical PROXY_ENDORSER_ROLE`);
       }
-      const nodeBalance = await canonicalProvider.getBalance(nodeAddress);
-      if (nodeBalance === 0n) {
-        throw new Error(`${nodeAddress} has no Ethereum Sepolia ETH for Chainlink action transactions`);
-      }
-      chainlinkNodeBalances[nodeAddress] = nodeBalance;
     }
 
     const stakeBefore = await canonicalUtt.previousEndorserStakes(
@@ -182,6 +175,8 @@ async function main(): Promise<void> {
             canonicalLink: canonicalLinkBalance,
             chainlinkNodes: chainlinkNodeBalances,
           },
+          minimumChainlinkNodeBalance:
+            CANONICAL_TESTNET.minimumChainlinkNodeBalance,
           stakeBefore,
         },
       },

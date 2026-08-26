@@ -1,7 +1,9 @@
 import {
   Contract,
   EventLog,
+  Provider,
   TransactionResponse,
+  formatEther,
   getAddress,
   isAddress,
 } from "ethers";
@@ -9,6 +11,7 @@ import {
 import {
   TransactionRecord,
   getConfirmations,
+  optionalAddressList,
   parsePositiveIntegerEnv,
   requireEnv,
   sleep,
@@ -40,6 +43,31 @@ export interface E2eActionResult {
     blockNumber: number;
     logIndex: number;
   };
+}
+
+export async function getFundedChainlinkNodeBalances(
+  canonicalProvider: Provider
+): Promise<Record<string, bigint>> {
+  const nodeAddresses = optionalAddressList("TESTNET_CHAINLINK_NODE_ADDRESSES");
+  if (nodeAddresses.length === 0) {
+    throw new Error(
+      "TESTNET_CHAINLINK_NODE_ADDRESSES must contain at least one Ethereum Sepolia Chainlink wallet"
+    );
+  }
+
+  const balances: Record<string, bigint> = {};
+  for (const nodeAddress of nodeAddresses) {
+    const balance = await canonicalProvider.getBalance(nodeAddress);
+    if (balance < CANONICAL_TESTNET.minimumChainlinkNodeBalance) {
+      throw new Error(
+        `Chainlink wallet ${nodeAddress} has ${formatEther(balance)} Ethereum Sepolia ETH; ` +
+          `at least ${formatEther(CANONICAL_TESTNET.minimumChainlinkNodeBalance)} ETH is required before E2E`
+      );
+    }
+    balances[nodeAddress] = balance;
+  }
+
+  return balances;
 }
 
 export function getE2eScenario(actionUserAddress: string): E2eScenario {

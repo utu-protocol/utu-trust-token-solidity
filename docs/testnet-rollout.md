@@ -30,7 +30,7 @@ Before execution:
 1. Use Node.js 20 and run `npm ci`.
 2. Review and commit the exact source revision to deploy.
 3. Confirm with DevOps that the unified action jobs for Base Sepolia and Optimism Sepolia are running.
-4. Obtain every Ethereum Sepolia destination wallet used by those jobs and set `TESTNET_CHAINLINK_NODE_ADDRESSES`.
+4. Obtain every Ethereum Sepolia wallet used by those jobs and set `TESTNET_CHAINLINK_NODE_ADDRESSES`. Each wallet must hold at least `0.01` Sepolia ETH before E2E starts; this safety buffer covers Chainlink's maximum transaction reservation rather than only the eventual gas used.
 5. Stop new canonical and proxy action submissions, then allow known Chainlink requests to finish before starting the rollout. Keep submissions stopped until all upgrades and configuration checks pass. Pausing canonical UTT protects token state changes, but does not prevent users from creating new oracle requests.
 6. Fund owner and ProxyAdmin wallets with the relevant testnet native tokens.
 7. Before E2E testing or proxy use, fund both UTTProxy contracts with enough test LINK for at least three requests.
