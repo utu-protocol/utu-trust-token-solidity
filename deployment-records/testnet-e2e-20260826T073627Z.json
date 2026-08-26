@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "rollout": "UTU testnet end-to-end verification",
+  "mode": "execute",
+  "phase": "e2e",
+  "startedAt": "2026-08-26T07:36:27Z",
+  "git": {
+    "commit": "d009ac16bee02e99ef61d2e4e79d69e0a220a305",
+    "branch": "main",
+    "dirty": false
+  },
+  "status": "completed",
+  "error": null,
+  "failedAt": null,
+  "completedAt": "2026-08-26T07:44:18.638Z",
+  "e2e": {
+    "testnet_ethereum": {
+      "kind": "direct-canonical",
+      "status": "completed",
+      "error": null,
+      "failedAt": null,
+      "canonicalProxy": "0x537BE61c5EFB865Df53CA55eeA07ceEe5d5fB162",
+      "canonicalImplementation": "0xDCfA4139C5EA11330e9Fe9Cb4821dfe1e0a842dB",
+      "actionUser": "0x33682Cc9B6591ab5606678477eE47362Eec5EB65",
+      "targetAddress": "0x8fD409d1256F7fa666C3aC5198E32f32ae84Bce6",
+      "amounts": {
+        "endorse": "100",
+        "withdraw": "1",
+        "disapprove": "50"
+      },
+      "balances": {
+        "sourceNative": "826915840791891622",
+        "canonicalUtt": "19354",
+        "canonicalLink": "996981500000000000",
+        "chainlinkNodes": {
+          "0x70d19481eAbA11891EAF7EE005fE9e2923b1bBC6": "500837649280081108"
+        }
+      },
+      "minimumChainlinkNodeBalance": "10000000000000000",
+      "stakeBefore": "496",
+      "totalStakeBefore": "496",
+      "actions": {
+        "endorse": {
+          "transactionId": "utu-e2e-testnet_ethereum-1787729822119-endorse",
+          "sourceTransaction": {
+            "hash": "0x7ae78253970f7238e5766328809788cb0bacc7a9b100f3daeff44e26ee6d4eba",
+            "blockNumber": 11569518,
+            "gasUsed": "358900"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0xec94207ce532613de91d85ced2d2016ef8b680d546cd1a3dfd38335eb51d322e",
+            "blockNumber": 11569521,
+            "logIndex": 72
+          }
+        },
+        "withdraw": {
+          "transactionId": "utu-e2e-testnet_ethereum-1787729822119-withdraw",
+          "sourceTransaction": {
+            "hash": "0xda0b6a78d49d1cc11f9cf64f17497c267783c293bda71e5deeb9c3c18d8118a1",
+            "blockNumber": 11569522,
+            "gasUsed": "59564"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0xda0b6a78d49d1cc11f9cf64f17497c267783c293bda71e5deeb9c3c18d8118a1",
+            "blockNumber": 11569522,
+            "logIndex": 30
+          }
+        },
+        "disapprove": {
+          "transactionId": "utu-e2e-testnet_ethereum-1787729822119-disapprove",
+          "sourceTransaction": {
+            "hash": "0xc6192b48307a04ac2b1aa0d0087966f91a9a0fae1c75a2c54892e36ecf9ba6b8",
+            "blockNumber": 11569524,
+            "gasUsed": "380966"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0x9f6248c916b821bcf7557b5bfecc4812fd9b576355e0b91ee3009da8b09e9ed8",
+            "blockNumber": 11569527,
+            "logIndex": 22
+          }
+        }
+      },
+      "balancesAfter": {
+        "endorse": "19254",
+        "withdraw": "19255",
+        "disapprove": "19205"
+      },
+      "stakeAfterEndorse": "596",
+      "stakeAfterWithdraw": "595",
+      "stakeAfterDisapprove": "595",
+      "totalStakeAfterEndorse": "596",
+      "totalStakeAfterWithdraw": "595",
+      "totalStakeAfterDisapprove": "595",
+      "completedAt": "2026-08-26T07:39:16.986Z"
+    },
+    "testnet_base": {
+      "status": "completed",
+      "error": null,
+      "failedAt": null,
+      "sourceProxy": "0xC72b7A6146d3D53B614A4769A1A1459882ED4B1A",
+      "canonicalProxy": "0x537BE61c5EFB865Df53CA55eeA07ceEe5d5fB162",
+      "canonicalImplementation": "0xDCfA4139C5EA11330e9Fe9Cb4821dfe1e0a842dB",
+      "actionUser": "0x33682Cc9B6591ab5606678477eE47362Eec5EB65",
+      "targetAddress": "0x8fD409d1256F7fa666C3aC5198E32f32ae84Bce6",
+      "amounts": {
+        "endorse": "100",
+        "withdraw": "1",
+        "disapprove": "50"
+      },
+      "balances": {
+        "sourceNative": "3915331698608949",
+        "sourceLink": "999998800000000000",
+        "canonicalUtt": "19205",
+        "canonicalLink": "996981300000000000",
+        "chainlinkNodes": {
+          "0x70d19481eAbA11891EAF7EE005fE9e2923b1bBC6": "500532097086584734"
+        }
+      },
+      "minimumChainlinkNodeBalance": "10000000000000000",
+      "stakeBefore": "595",
+      "actions": {
+        "endorse": {
+          "transactionId": "utu-e2e-testnet_base-1787729971259-endorse",
+          "sourceTransaction": {
+            "hash": "0x3bf52226fa7f38e6a0de11aad0631863e73272ae8415a0715339ead0a78e9433",
+            "blockNumber": 45980844,
+            "gasUsed": "359791"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0x8e821da9c28d366b7571e829c9cc7fa92bee1c05b7ac459b4656ebf6275371ac",
+            "blockNumber": 11569533,
+            "logIndex": 36
+          }
+        },
+        "withdraw": {
+          "transactionId": "utu-e2e-testnet_base-1787729971259-withdraw",
+          "sourceTransaction": {
+            "hash": "0x115f536a930b09e96a4f7aaff312ce64b554d82c6ad49a021642eb9ef9825a0c",
+            "blockNumber": 45980873,
+            "gasUsed": "359640"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0xdcdcbe2c14924daf77055671c64c98f02aab1a2f5439ff0f970e003c610eb6c3",
+            "blockNumber": 11569535,
+            "logIndex": 60
+          }
+        },
+        "disapprove": {
+          "transactionId": "utu-e2e-testnet_base-1787729971259-disapprove",
+          "sourceTransaction": {
+            "hash": "0xb3458b9cb8c68aa90fa23e952886b34635d3772f94bef57e2b7a177dd4b539c8",
+            "blockNumber": 45980884,
+            "gasUsed": "359673"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0x8bde33e5e8179c8d05c991dde0c77a371726b348552a3b2118bee42043ca2832",
+            "blockNumber": 11569539,
+            "logIndex": 61
+          }
+        }
+      },
+      "stakeAfterEndorse": "695",
+      "stakeAfterWithdraw": "694",
+      "completedAt": "2026-08-26T07:41:39.909Z"
+    },
+    "testnet_optimism": {
+      "status": "completed",
+      "error": null,
+      "failedAt": null,
+      "sourceProxy": "0xbdF3b87B410C50Ba9620d8Ac416A81e6bF7296eF",
+      "canonicalProxy": "0x537BE61c5EFB865Df53CA55eeA07ceEe5d5fB162",
+      "canonicalImplementation": "0xDCfA4139C5EA11330e9Fe9Cb4821dfe1e0a842dB",
+      "actionUser": "0x33682Cc9B6591ab5606678477eE47362Eec5EB65",
+      "targetAddress": "0x8fD409d1256F7fa666C3aC5198E32f32ae84Bce6",
+      "amounts": {
+        "endorse": "100",
+        "withdraw": "1",
+        "disapprove": "50"
+      },
+      "balances": {
+        "sourceNative": "3903406231762841",
+        "sourceLink": "9999999700000000000",
+        "canonicalUtt": "19056",
+        "canonicalLink": "996981100000000000",
+        "chainlinkNodes": {
+          "0x70d19481eAbA11891EAF7EE005fE9e2923b1bBC6": "498520646356639112"
+        }
+      },
+      "minimumChainlinkNodeBalance": "10000000000000000",
+      "stakeBefore": "694",
+      "actions": {
+        "endorse": {
+          "transactionId": "utu-e2e-testnet_optimism-1787730114698-endorse",
+          "sourceTransaction": {
+            "hash": "0x6251eb906a56ddfbc246df00fd15f9cb1d879d9cb1e183a17cb5abf8cd02d8e9",
+            "blockNumber": 47963789,
+            "gasUsed": "359839"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0x868443357448644de4facd341c26c2bc8a6ff804807cc223a6ddb9a3d511574d",
+            "blockNumber": 11569544,
+            "logIndex": 265
+          }
+        },
+        "withdraw": {
+          "transactionId": "utu-e2e-testnet_optimism-1787730114698-withdraw",
+          "sourceTransaction": {
+            "hash": "0x1ccfede48345c18b8328b11562de4294fddb4a8429efaa7cb1f02278d5b2a333",
+            "blockNumber": 47963823,
+            "gasUsed": "359688"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0x0c496cff3a89dd62fa31f862485b2132f5d8ee3dd93750918ca00bc798803597",
+            "blockNumber": 11569545,
+            "logIndex": 32
+          }
+        },
+        "disapprove": {
+          "transactionId": "utu-e2e-testnet_optimism-1787730114698-disapprove",
+          "sourceTransaction": {
+            "hash": "0xaea719db0fdc7252ffb3fb60271f1a79b76de079a28f3911cc3c1543218ad108",
+            "blockNumber": 47963828,
+            "gasUsed": "359721"
+          },
+          "canonicalEvent": {
+            "transactionHash": "0x5d8c02309d876baa908dfd6b3e20939a2d7c26df3200a88503a673134ec9cf1d",
+            "blockNumber": 11569550,
+            "logIndex": 35
+          }
+        }
+      },
+      "stakeAfterEndorse": "794",
+      "stakeAfterWithdraw": "793",
+      "completedAt": "2026-08-26T07:44:15.828Z"
+    }
+  }
+}
