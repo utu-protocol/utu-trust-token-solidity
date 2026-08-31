@@ -27,7 +27,7 @@ Additionally, we have `Lock` deployments from [Unlock Protocol](https://unlock-p
 
 - UTT contract on Ethereum Testnet (Sepolia):
     - Upgradable proxy: [0x537BE61c5EFB865Df53CA55eeA07ceEe5d5fB162](https://sepolia.etherscan.io/address/0x537BE61c5EFB865Df53CA55eeA07ceEe5d5fB162)
-    - Current implementation: [0x89fA6ee038f3b4D8C050c6E1709Fa3d19d9be49E](https://sepolia.etherscan.io/address/0x89fa6ee038f3b4d8c050c6e1709fa3d19d9be49e)
+    - Current implementation: [0xDCfA4139C5EA11330e9Fe9Cb4821dfe1e0a842dB](https://sepolia.etherscan.io/address/0xDCfA4139C5EA11330e9Fe9Cb4821dfe1e0a842dB)
     - Oracle operator contract: [0x9F0E25966DdCEa17524CED8bC8Fe2C78a29B5cAA](https://sepolia.etherscan.io/address/0x9F0E25966DdCEa17524CED8bC8Fe2C78a29B5cAA)
     - UTU Coin (mock): [0xC3586558ddb1Cc6C7c5338691842b8d5F47D253d](https://sepolia.etherscan.io/address/0xC3586558ddb1Cc6C7c5338691842b8d5F47D253d)
   - Unlock Protocol UTU Lock: [0x833601B71Ee6Bc5f62416DCc54a5e329BD04b9A5](https://app.unlock-protocol.com/locks/lock?address=0x833601B71Ee6Bc5f62416DCc54a5e329BD04b9A5&network=11155111)
@@ -38,12 +38,12 @@ Additionally, we have `Lock` deployments from [Unlock Protocol](https://unlock-p
   - UTU Coin (mock): [0xfD458e4fb718eFAAEf0e28597b9cF6D5C240E8f7](https://amoy.polygonscan.com/address/0xfD458e4fb718eFAAEf0e28597b9cF6D5C240E8f7)
 - UTT proxy contract on Optimism Sepolia Testnet:
   - Upgradable proxy: [0xbdF3b87B410C50Ba9620d8Ac416A81e6bF7296eF](https://sepolia-optimistic.etherscan.io/address/0xbdF3b87B410C50Ba9620d8Ac416A81e6bF7296eF)
-  - Current implementation: [0xC3586558ddb1Cc6C7c5338691842b8d5F47D253d](https://sepolia-optimistic.etherscan.io/address/0xC3586558ddb1Cc6C7c5338691842b8d5F47D253d)
+  - Current implementation: [0x1380FD912C44F3860D17EB6221F861F9c4611D97](https://sepolia-optimistic.etherscan.io/address/0x1380FD912C44F3860D17EB6221F861F9c4611D97)
   - Oracle operator contract: [0x6934c1F62a6d28a573E2b4071a754DDd29B81E54](https://sepolia-optimistic.etherscan.io/address/0x6934c1F62a6d28a573E2b4071a754DDd29B81E54)
   - UTU Coin (bridged from Ethereum Sepolia testnet): [tbd](tbd)
-- UTT contract on Base Testnet (Sepolia):
+- UTT proxy contract on Base Sepolia Testnet:
   - Upgradable proxy: [0xC72b7A6146d3D53B614A4769A1A1459882ED4B1A](https://base-sepolia.blockscout.com/address/0xC72b7A6146d3D53B614A4769A1A1459882ED4B1A)
-  - Current implementation: [0xbdF3b87B410C50Ba9620d8Ac416A81e6bF7296eF](https://base-sepolia.blockscout.com/address/0xbdF3b87B410C50Ba9620d8Ac416A81e6bF7296eF)
+  - Current implementation: [0x91Ad2C9cdf44700bbEAaad4B4DcdC5563f291892](https://base-sepolia.blockscout.com/address/0x91Ad2C9cdf44700bbEAaad4B4DcdC5563f291892)
   - Oracle operator contract: [0x1380FD912C44F3860D17EB6221F861F9c4611D97](https://base-sepolia.blockscout.com/address/0x1380FD912C44F3860D17EB6221F861F9c4611D97)
   - UTU Coin: not configured
 
