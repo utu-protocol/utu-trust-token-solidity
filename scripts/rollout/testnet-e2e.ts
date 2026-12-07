@@ -1,24 +1,18 @@
-import {
-  Contract,
-  EventLog,
-  JsonRpcProvider,
-  getAddress,
-  isAddress,
-} from "ethers";
+import { Contract, JsonRpcProvider, getAddress } from "ethers";
 import { artifacts, ethers, network } from "hardhat";
 
 import {
   isExecutionEnabled,
-  optionalAddressList,
-  parsePositiveIntegerEnv,
   requireEnv,
-  sleep,
   toErrorMessage,
   updateRolloutReport,
-  waitForSuccessfulTransaction,
   walletFromEnv,
-  runtimeBytecodeMatches,
 } from "./common";
+import {
+  executeE2eAction,
+  getE2eScenario,
+  getFundedChainlinkNodeBalances,
+} from "./e2e-common";
 import { externalJobIdToBytes32 } from "./job-id";
 import { CANONICAL_TESTNET, getProxyTestnetConfig } from "./testnet-config";
 
@@ -27,12 +21,6 @@ const ERC20_BALANCE_ABI = [
 ];
 const EIP1967_IMPLEMENTATION_SLOT =
   "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-
-interface CanonicalEventRecord {
-  transactionHash: string;
-  blockNumber: number;
-  logIndex: number;
-}
 
 async function main(): Promise<void> {
   const execute = isExecutionEnabled();
@@ -51,24 +39,12 @@ async function main(): Promise<void> {
       ethers.provider,
       "testnet E2E action user"
     );
-    const targetRaw = requireEnv("TESTNET_ACTION_TARGET_ADDRESS");
-    if (!isAddress(targetRaw)) {
-      throw new Error("TESTNET_ACTION_TARGET_ADDRESS is not a valid address");
-    }
-    const targetAddress = getAddress(targetRaw);
-    if (targetAddress === userSigner.wallet.address) {
-      throw new Error("The E2E target must differ from the action user");
-    }
-
-    const endorseAmount = parsePositiveIntegerEnv("TESTNET_ENDORSE_AMOUNT", 100n);
-    const withdrawAmount = parsePositiveIntegerEnv("TESTNET_WITHDRAW_AMOUNT", 1n);
-    const disapproveAmount = parsePositiveIntegerEnv(
-      "TESTNET_DISAPPROVE_AMOUNT",
-      CANONICAL_TESTNET.desiredDMin
-    );
-    if (withdrawAmount > endorseAmount) {
-      throw new Error("TESTNET_WITHDRAW_AMOUNT cannot exceed TESTNET_ENDORSE_AMOUNT");
-    }
+    const {
+      targetAddress,
+      endorseAmount,
+      withdrawAmount,
+      disapproveAmount,
+    } = getE2eScenario(userSigner.wallet.address);
 
     const sourceProxy = await ethers.getContractAt(
       "UTTProxy",
@@ -122,19 +98,6 @@ async function main(): Promise<void> {
       canonicalProvider,
       CANONICAL_TESTNET.proxyAddress
     );
-    const canonicalImplementationCode = await canonicalProvider.getCode(
-      canonicalImplementation
-    );
-    if (
-      !runtimeBytecodeMatches(
-        canonicalImplementationCode,
-        canonicalArtifact.deployedBytecode
-      )
-    ) {
-      throw new Error(
-        `Canonical Ethereum Sepolia implementation ${canonicalImplementation} does not match the compiled UTT artifact`
-      );
-    }
     if (await canonicalUtt.paused()) {
       throw new Error("Canonical Ethereum Sepolia UTT is paused");
     }
@@ -174,25 +137,15 @@ async function main(): Promise<void> {
       );
     }
 
-    const chainlinkNodeAddresses = optionalAddressList(
-      "TESTNET_CHAINLINK_NODE_ADDRESSES"
+    const chainlinkNodeBalances = await getFundedChainlinkNodeBalances(
+      canonicalProvider
     );
-    if (chainlinkNodeAddresses.length === 0) {
-      throw new Error(
-        "TESTNET_CHAINLINK_NODE_ADDRESSES must contain at least one destination-chain node wallet"
-      );
-    }
+    const chainlinkNodeAddresses = Object.keys(chainlinkNodeBalances);
     const proxyRole = await canonicalUtt.PROXY_ENDORSER_ROLE();
-    const chainlinkNodeBalances: Record<string, bigint> = {};
     for (const nodeAddress of chainlinkNodeAddresses) {
       if (!(await canonicalUtt.hasRole(proxyRole, nodeAddress))) {
         throw new Error(`${nodeAddress} is missing canonical PROXY_ENDORSER_ROLE`);
       }
-      const nodeBalance = await canonicalProvider.getBalance(nodeAddress);
-      if (nodeBalance === 0n) {
-        throw new Error(`${nodeAddress} has no Ethereum Sepolia ETH for Chainlink action transactions`);
-      }
-      chainlinkNodeBalances[nodeAddress] = nodeBalance;
     }
 
     const stakeBefore = await canonicalUtt.previousEndorserStakes(
@@ -202,7 +155,7 @@ async function main(): Promise<void> {
     await updateRolloutReport({
       e2e: {
         [network.name]: {
-          status: "preflight-passed",
+          status: "ready",
           error: null,
           failedAt: null,
           sourceProxy: config.proxyAddress,
@@ -222,12 +175,14 @@ async function main(): Promise<void> {
             canonicalLink: canonicalLinkBalance,
             chainlinkNodes: chainlinkNodeBalances,
           },
+          minimumChainlinkNodeBalance:
+            CANONICAL_TESTNET.minimumChainlinkNodeBalance,
           stakeBefore,
         },
       },
     });
 
-    console.log(`\n${network.name} E2E preflight`);
+    console.log(`\n${network.name} E2E readiness`);
     console.log(`  mode: ${execute ? "EXECUTE" : "READ ONLY"}`);
     console.log(`  action user: ${userSigner.wallet.address}`);
     console.log(`  target: ${targetAddress}`);
@@ -238,13 +193,15 @@ async function main(): Promise<void> {
       return;
     }
 
-    const idPrefix = `utu-rollout-${network.name}-${Date.now()}`;
+    const idPrefix = `utu-e2e-${network.name}-${Date.now()}`;
     const actions: Record<string, unknown> = {};
 
-    actions.endorse = await executeAction({
-      sourceProxy,
-      canonicalUtt,
-      actionName: "endorse",
+    actions.endorse = await executeE2eAction({
+      sourceContract: sourceProxy,
+      canonicalContract: canonicalUtt,
+      reportKey: network.name,
+      actionKey: "endorse",
+      contractMethod: "endorse",
       eventName: "Endorse",
       sourceAddress: userSigner.wallet.address,
       targetAddress,
@@ -261,10 +218,12 @@ async function main(): Promise<void> {
       );
     }
 
-    actions.withdraw = await executeAction({
-      sourceProxy,
-      canonicalUtt,
-      actionName: "withdrawStake",
+    actions.withdraw = await executeE2eAction({
+      sourceContract: sourceProxy,
+      canonicalContract: canonicalUtt,
+      reportKey: network.name,
+      actionKey: "withdraw",
+      contractMethod: "withdrawStake",
       eventName: "WithdrawStake",
       sourceAddress: userSigner.wallet.address,
       targetAddress,
@@ -279,10 +238,12 @@ async function main(): Promise<void> {
       throw new Error("Canonical stake did not decrease by the withdrawal amount");
     }
 
-    actions.disapprove = await executeAction({
-      sourceProxy,
-      canonicalUtt,
-      actionName: "disapprove",
+    actions.disapprove = await executeE2eAction({
+      sourceContract: sourceProxy,
+      canonicalContract: canonicalUtt,
+      reportKey: network.name,
+      actionKey: "disapprove",
+      contractMethod: "disapprove",
       eventName: "Disapprove",
       sourceAddress: userSigner.wallet.address,
       targetAddress,
@@ -317,115 +278,6 @@ async function main(): Promise<void> {
     }).catch(() => undefined);
     throw error;
   }
-}
-
-async function executeAction(args: {
-  sourceProxy: Contract;
-  canonicalUtt: Contract;
-  actionName: "endorse" | "withdrawStake" | "disapprove";
-  eventName: "Endorse" | "WithdrawStake" | "Disapprove";
-  sourceAddress: string;
-  targetAddress: string;
-  amount: bigint;
-  transactionId: string;
-}): Promise<Record<string, unknown>> {
-  const canonicalStartBlock = await args.canonicalUtt.runner!.provider!.getBlockNumber();
-  const sourceTransaction = await (args.sourceProxy as any)[args.actionName](
-    args.targetAddress,
-    args.amount,
-    args.transactionId
-  );
-  const sourceReceipt = await waitForSuccessfulTransaction(
-    sourceTransaction,
-    `${network.name} ${args.actionName}`
-  );
-  await updateRolloutReport({
-    e2e: {
-      [network.name]: {
-        status: `${args.actionName}-submitted`,
-        actions: {
-          [args.actionName]: {
-            transactionId: args.transactionId,
-            sourceTransaction: sourceReceipt,
-          },
-        },
-      },
-    },
-  });
-  const canonicalEvent = await waitForCanonicalEvent({
-    contract: args.canonicalUtt,
-    eventName: args.eventName,
-    sourceAddress: args.sourceAddress,
-    targetAddress: args.targetAddress,
-    transactionId: args.transactionId,
-    startBlock: canonicalStartBlock,
-  });
-  console.log(
-    `${args.eventName} observed on Ethereum Sepolia in ${canonicalEvent.transactionHash}`
-  );
-  const result = {
-    transactionId: args.transactionId,
-    sourceTransaction: sourceReceipt,
-    canonicalEvent,
-  };
-  await updateRolloutReport({
-    e2e: {
-      [network.name]: {
-        status: `${args.actionName}-completed`,
-        actions: {
-          [args.actionName]: result,
-        },
-      },
-    },
-  });
-  return result;
-}
-
-async function waitForCanonicalEvent(args: {
-  contract: Contract;
-  eventName: "Endorse" | "WithdrawStake" | "Disapprove";
-  sourceAddress: string;
-  targetAddress: string;
-  transactionId: string;
-  startBlock: number;
-}): Promise<CanonicalEventRecord> {
-  const timeoutSeconds = Number(
-    parsePositiveIntegerEnv("ROLLOUT_E2E_TIMEOUT_SECONDS", 600n)
-  );
-  const pollSeconds = Number(
-    parsePositiveIntegerEnv("ROLLOUT_E2E_POLL_SECONDS", 5n)
-  );
-  const deadline = Date.now() + timeoutSeconds * 1000;
-  const filter = (args.contract.filters as any)[args.eventName](
-    args.sourceAddress,
-    args.targetAddress
-  );
-  let nextBlock = args.startBlock;
-
-  while (Date.now() < deadline) {
-    const latestBlock = await args.contract.runner!.provider!.getBlockNumber();
-    if (latestBlock >= nextBlock) {
-      const logs = await args.contract.queryFilter(filter, nextBlock, latestBlock);
-      for (const log of logs) {
-        if (
-          log instanceof EventLog &&
-          String(log.args._transactionId) === args.transactionId
-        ) {
-          return {
-            transactionHash: log.transactionHash,
-            blockNumber: log.blockNumber,
-            logIndex: log.index,
-          };
-        }
-      }
-      nextBlock = latestBlock + 1;
-    }
-    await sleep(pollSeconds * 1000);
-  }
-
-  throw new Error(
-    `Timed out after ${timeoutSeconds}s waiting for canonical ${args.eventName} (${args.transactionId})`
-  );
 }
 
 async function getEip1967ImplementationAddress(

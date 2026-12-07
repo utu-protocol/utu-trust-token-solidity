@@ -21,9 +21,9 @@ Safely rolls out the unified action flow on Ethereum Sepolia, Base Sepolia,
 and Optimism Sepolia. The default is a read-only preflight.
 
 Options:
-  --phase <preflight|deploy|canonical|proxies|e2e|all>
-  --execute       Send testnet transactions after all preflight checks pass.
-  --report <path> Write the JSON deployment record to this path.
+  --phase <preflight|deploy|canonical|proxies|e2e|e2e-canonical|all>
+  --execute       Send testnet transactions after phase readiness checks pass.
+  --report <path> Write the JSON run report to this path.
   --allow-dirty   Permit execution from a dirty worktree (recorded in report).
   --help          Show this help.
 
@@ -31,6 +31,7 @@ Examples:
   npm run rollout:testnets
   npm run rollout:testnets -- --phase deploy --execute
   npm run rollout:testnets -- --phase e2e --execute
+  npm run rollout:testnets -- --phase e2e-canonical --execute
   npm run rollout:testnets -- --phase proxies --execute --report deployments/retry.json
 EOF
 }
@@ -51,9 +52,9 @@ on_error() {
       ./node_modules/.bin/ts-node --transpile-only \
       scripts/rollout/mark-report-failed.ts >/dev/null 2>&1
   fi
-  printf '\nRollout stopped at line %s. No later phase was executed.\n' "${failure_line}" >&2
+  printf '\nRun stopped at line %s. No later phase was executed.\n' "${failure_line}" >&2
   if [[ -n "${report_path}" ]]; then
-    printf 'Deployment record: %s\n' "${report_path}" >&2
+    printf 'Run report: %s\n' "${report_path}" >&2
   fi
   exit "${exit_code}"
 }
@@ -90,7 +91,7 @@ while (($# > 0)); do
 done
 
 case "${phase}" in
-  preflight|deploy|canonical|proxies|e2e|all) ;;
+  preflight|deploy|canonical|proxies|e2e|e2e-canonical|all) ;;
   *) fail "Unsupported phase '${phase}'" ;;
 esac
 if [[ "${phase}" == "preflight" && "${execute}" == "true" ]]; then
@@ -112,7 +113,16 @@ readonly started_at
 timestamp="$(date -u +'%Y%m%dT%H%M%SZ')"
 readonly timestamp
 if [[ -z "${report_path}" ]]; then
-  report_path="${PROJECT_ROOT}/deployment-records/testnet-rollout-${timestamp}.json"
+  case "${phase}" in
+    preflight) report_prefix="testnet-preflight" ;;
+    deploy) report_prefix="testnet-deployment" ;;
+    canonical) report_prefix="testnet-canonical-upgrade" ;;
+    proxies) report_prefix="testnet-proxy-upgrades" ;;
+    e2e) report_prefix="testnet-e2e" ;;
+    e2e-canonical) report_prefix="testnet-e2e-canonical" ;;
+    all) report_prefix="testnet-rollout" ;;
+  esac
+  report_path="${PROJECT_ROOT}/deployment-records/${report_prefix}-${timestamp}.json"
 elif [[ "${report_path}" != /* ]]; then
   report_path="${PROJECT_ROOT}/${report_path}"
 fi
@@ -131,14 +141,26 @@ if [[ "${execute}" == "true" && "${git_dirty}" == "true" && "${allow_dirty}" != 
 fi
 
 if [[ "${execute}" == "true" && "${phase}" != "preflight" ]]; then
-  printf '%s\n' 'Operational prerequisite: stop new canonical and proxy action submissions, then allow known Chainlink requests to finish before continuing.'
-  printf '%s\n' 'Pausing canonical UTT protects token state changes but does not prevent new oracle requests.'
   confirmation="${ROLLOUT_CONFIRMATION:-}"
-  if [[ -t 0 ]]; then
-    printf 'Type UPGRADE UTU TESTNETS to authorize testnet transactions: '
-    read -r confirmation
-  fi
-  [[ "${confirmation}" == "UPGRADE UTU TESTNETS" ]] || fail "Testnet rollout confirmation was not provided"
+  case "${phase}" in
+    e2e|e2e-canonical)
+      printf '%s\n' 'This phase sends live testnet actions and verifies their canonical effects.'
+      if [[ -t 0 ]]; then
+        printf 'Type RUN UTU TESTNET E2E to authorize testnet actions: '
+        read -r confirmation
+      fi
+      [[ "${confirmation}" == "RUN UTU TESTNET E2E" ]] || fail "Testnet E2E confirmation was not provided"
+      ;;
+    *)
+      printf '%s\n' 'Operational prerequisite: stop new canonical and proxy action submissions, then allow known Chainlink requests to finish before continuing.'
+      printf '%s\n' 'Pausing canonical UTT protects token state changes but does not prevent new oracle requests.'
+      if [[ -t 0 ]]; then
+        printf 'Type UPGRADE UTU TESTNETS to authorize testnet transactions: '
+        read -r confirmation
+      fi
+      [[ "${confirmation}" == "UPGRADE UTU TESTNETS" ]] || fail "Testnet rollout confirmation was not provided"
+      ;;
+  esac
 fi
 
 export ROLLOUT_EXECUTE="${execute}"
@@ -157,7 +179,13 @@ fi
 
 npx ts-node --transpile-only scripts/rollout/initialize-report.ts
 
-printf '\nUTU testnet rollout\n'
+if [[ "${phase}" == "e2e" || "${phase}" == "e2e-canonical" ]]; then
+  run_label="UTU testnet E2E"
+else
+  run_label="UTU testnet rollout"
+fi
+
+printf '\n%s\n' "${run_label}"
 printf '  phase: %s\n' "${phase}"
 printf '  mode: %s\n' "${mode_label}"
 printf '  commit: %s\n' "${git_commit}"
@@ -179,13 +207,25 @@ run_proxy() {
   env ROLLOUT_EXECUTE="${mode}" npx hardhat run scripts/rollout/proxy-testnet.ts --network "${network_name}"
 }
 
-run_e2e() {
-  local network_name="$1"
-  local mode="$2"
-  env ROLLOUT_EXECUTE="${mode}" npx hardhat run scripts/rollout/testnet-e2e.ts --network "${network_name}"
+run_canonical_e2e() {
+  local mode="$1"
+  env ROLLOUT_EXECUTE="${mode}" npx hardhat run --no-compile scripts/rollout/canonical-testnet-e2e.ts --network testnet_ethereum
 }
 
-run_quality_checks
+run_proxy_e2e() {
+  local network_name="$1"
+  local mode="$2"
+  env ROLLOUT_EXECUTE="${mode}" npx hardhat run --no-compile scripts/rollout/testnet-e2e.ts --network "${network_name}"
+}
+
+if [[ "${phase}" == "e2e" || "${phase}" == "e2e-canonical" ]]; then
+  [[ -f artifacts/contracts/UTT.sol/UTT.json ]] || \
+    fail "Compiled contract artifacts are missing; run npm run build once before E2E"
+fi
+
+if [[ "${phase}" != "e2e" && "${phase}" != "e2e-canonical" ]]; then
+  run_quality_checks
+fi
 
 case "${phase}" in
   preflight)
@@ -211,8 +251,12 @@ case "${phase}" in
     run_proxy testnet_optimism "${execute}"
     ;;
   e2e)
-    run_e2e testnet_base "${execute}"
-    run_e2e testnet_optimism "${execute}"
+    run_canonical_e2e "${execute}"
+    run_proxy_e2e testnet_base "${execute}"
+    run_proxy_e2e testnet_optimism "${execute}"
+    ;;
+  e2e-canonical)
+    run_canonical_e2e "${execute}"
     ;;
   all)
     run_canonical false
@@ -222,13 +266,14 @@ case "${phase}" in
       run_canonical true
       run_proxy testnet_base true
       run_proxy testnet_optimism true
-      run_e2e testnet_base true
-      run_e2e testnet_optimism true
+      run_canonical_e2e true
+      run_proxy_e2e testnet_base true
+      run_proxy_e2e testnet_optimism true
     fi
     ;;
 esac
 
 npx ts-node --transpile-only scripts/rollout/finalize-report.ts
 
-printf '\nRollout phase completed successfully.\n'
-printf 'Deployment record: %s\n' "${report_path}"
+printf '\n%s phase completed successfully.\n' "${run_label}"
+printf 'Run report: %s\n' "${report_path}"

@@ -8,6 +8,7 @@ export interface CanonicalTestnetConfig {
   proxyAddress: string;
   linkTokenAddress: string;
   expectedOracleFee: bigint;
+  minimumChainlinkNodeBalance: bigint;
   desiredDd: bigint;
   desiredDMin: bigint;
   manifestPath: string;
@@ -29,6 +30,7 @@ export const CANONICAL_TESTNET: CanonicalTestnetConfig = {
   proxyAddress: getAddress("0x537BE61c5EFB865Df53CA55eeA07ceEe5d5fB162"),
   linkTokenAddress: getAddress("0x779877A7B0D9E8603169DdbD7836e478b4624789"),
   expectedOracleFee: 100000000000n,
+  minimumChainlinkNodeBalance: 10000000000000000n,
   desiredDd: 5n,
   desiredDMin: 50n,
   manifestPath: ".openzeppelin/sepolia.json",
